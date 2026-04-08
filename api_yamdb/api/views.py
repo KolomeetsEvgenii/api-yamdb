@@ -3,13 +3,15 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from api.serializers import (
-    AuthSerializer, SendCodeEmailSerializer
+    AuthSerializer, SendCodeEmailSerializer, UsersAdminSerializer
 )
+from users.models import CustomUser
 
 
 class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     '''ViewSet для отправки кода подтверждения на email.'''
 
+    queryset = CustomUser.objects.all()
     serializer_class = SendCodeEmailSerializer
 
     def create(self, request, *args, **kwargs):
@@ -33,6 +35,7 @@ class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     '''ViewSet для аутентификации пользователя по коду подтверждения.'''
 
+    queryset = CustomUser.objects.all()
     serializer_class = AuthSerializer
 
     def create(self, request, *args, **kwargs):
