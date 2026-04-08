@@ -8,9 +8,13 @@ from api.serializers import (
 
 
 class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+    '''ViewSet для отправки кода подтверждения на email.'''
+
     serializer_class = SendCodeEmailSerializer
 
     def create(self, request, *args, **kwargs):
+        '''Обрабатывает отправку кода подтверждения.'''
+
         serializer = self.get_serializer(data=request.data)
         try:
             serializer.is_valid(raise_exception=True)
@@ -27,9 +31,13 @@ class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
 
 class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+    '''ViewSet для аутентификации пользователя по коду подтверждения.'''
+
     serializer_class = AuthSerializer
 
     def create(self, request, *args, **kwargs):
+        '''Обрабатывает аутентификацию.'''
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data['user']

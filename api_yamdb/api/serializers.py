@@ -9,6 +9,8 @@ from users.utils import send_code
 # Auth and User Serializers
 
 class SendCodeEmailSerializer(serializers.Serializer):
+    '''Сериализатор для отправки кода подтверждения на email.'''
+
     username = serializers.CharField(
         required=True,
         max_length=150,
@@ -25,6 +27,8 @@ class SendCodeEmailSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
 
     def validate_username(self, value):
+        '''Проверяет, что username не равен 'me'.'''
+
         if value.lower() == 'me':
             raise serializers.ValidationError(
                 'Использование имени "me" в качестве username запрещено.'
@@ -32,6 +36,8 @@ class SendCodeEmailSerializer(serializers.Serializer):
         return value
 
     def save(self):
+        '''Создаёт, либо обновляет объект user, и отправляет код.'''
+
         username = self.validated_data['username']
         email = self.validated_data['email']
 
@@ -50,10 +56,14 @@ class SendCodeEmailSerializer(serializers.Serializer):
 
 
 class AuthSerializer(serializers.Serializer):
+    '''Сериализатор для аутентификации пользователя.'''
+
     username = serializers.CharField(required=True, max_length=150)
     confirmation_code = serializers.CharField(write_only=True, required=True)
 
     def validate(self, data):
+        '''Валидирует username и confirmation_code.'''
+
         username = data['username']
         confirmation_code = data['confirmation_code']
         now = timezone.now()

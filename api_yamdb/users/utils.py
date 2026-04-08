@@ -6,6 +6,8 @@ from django.utils import timezone
 
 
 def change_code_fields(user, val_1, val_2, val_3):
+    '''Сохраняет код и данные о нем в объект модели.'''
+
     user.confirmation_code = val_1
     user.code_created_at = val_2
     user.code_expires_at = val_3
@@ -19,6 +21,8 @@ def change_code_fields(user, val_1, val_2, val_3):
 
 
 def send_code(user):
+    '''Отправляет сообщение с кодом на почту пользователя.'''
+
     code = str(random.randint(100000000, 9999999999))
     now = timezone.now()
     code_timer = now + timedelta(minutes=10)
