@@ -17,7 +17,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
         validators = [
             RegexValidator(
                 regex=r'^[\w.@+-]+\Z',
-                message= (
+                message=(
                     'Имя пользователя может содержать только буквы, '
                     'цифры и символы @/./+/-/_.'
                 )
