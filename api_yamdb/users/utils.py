@@ -1,21 +1,29 @@
 import random
 from datetime import timedelta
-from django.utils import timezone
+
 from django.core.mail import send_mail
+from django.utils import timezone
+
+
+def change_code_fields(user, val_1, val_2, val_3):
+    user.confirmation_code = val_1
+    user.code_created_at = val_2
+    user.code_expires_at = val_3
+    user.save(
+        update_fields=[
+            'confirmation_code',
+            'code_created_at',
+            'code_expires_at'
+        ]
+    )
 
 
 def send_code(user):
     code = str(random.randint(100000000, 9999999999))
-
     now = timezone.now()
-    user.confirmation_code = code
-    user.code_created_at = now
-    user.code_expires_at = now + timedelta(minutes=10)
-    user.save(update_fields=[
-        'confirmation_code',
-        'code_created_at',
-        'code_expires_at'
-    ])
+    code_timer = now + timedelta(minutes=10)
+
+    change_code_fields(user, code, now, code_timer)
 
     send_mail(
         subject='Код подтверждения',
@@ -25,13 +33,6 @@ def send_code(user):
             f'{code}\n'
             'Код действителен в течение 10 минут.'
         ),
-        from_email='from@example.com',
+        from_email='from@example.ru',
         recipient_list=[user.email],
     )
-
-
-def clean_code(user):
-    user.confirmation_code = None
-    user.code_expires_at = None
-    user.code_created_at = None
-    user.save(update_fields=['is_active', 'confirmation_code', 'code_expires_at'])
