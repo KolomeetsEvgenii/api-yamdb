@@ -1,0 +1,43 @@
+from django.urls import path
+from .views import ReviewViewSet, CommentViewSet
+
+review_list = ReviewViewSet.as_view({
+    'get': 'list',
+    'post': 'create'
+})
+
+review_detail = ReviewViewSet.as_view({
+    'get': 'retrieve',
+    'patch': 'partial_update',
+    'delete': 'destroy'
+})
+
+comment_list = CommentViewSet.as_view({
+    'get': 'list',
+    'post': 'create'
+})
+
+comment_detail = CommentViewSet.as_view({
+    'get': 'retrieve',
+    'patch': 'partial_update',
+    'delete': 'destroy'
+})
+
+urlpatterns = [
+    path(
+        'titles/<int:title_id>/reviews/',
+        review_list
+    ),
+    path(
+        'titles/<int:title_id>/reviews/<int:pk>/',
+        review_detail
+    ),
+    path(
+        'titles/<int:title_id>/reviews/<int:review_id>/comments/',
+        comment_list
+    ),
+    path(
+        'titles/<int:title_id>/reviews/<int:review_id>/comments/<int:pk>/',
+        comment_detail
+    ),
+]
