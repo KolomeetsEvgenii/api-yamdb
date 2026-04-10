@@ -9,7 +9,7 @@ from users.utils import send_code
 # Auth and User Serializers
 
 class SendCodeEmailSerializer(serializers.Serializer):
-    '''Сериализатор для отправки кода подтверждения на email.'''
+    """Сериализатор для отправки кода подтверждения на email."""
 
     username = serializers.CharField(
         required=True,
@@ -27,7 +27,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
 
     def validate_username(self, value):
-        '''Проверяет, что username не равен 'me'.'''
+        """Проверяет, что username не равен 'me'."""
 
         if value.lower() == 'me':
             raise serializers.ValidationError(
@@ -36,7 +36,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
         return value
 
     def save(self):
-        '''Создаёт, либо обновляет объект user, и отправляет код.'''
+        """Создаёт, либо обновляет объект user, и отправляет код."""
 
         username = self.validated_data['username']
         email = self.validated_data['email']
@@ -56,13 +56,13 @@ class SendCodeEmailSerializer(serializers.Serializer):
 
 
 class AuthSerializer(serializers.Serializer):
-    '''Сериализатор для аутентификации пользователя.'''
+    """Сериализатор для аутентификации пользователя."""
 
     username = serializers.CharField(required=True, max_length=150)
     confirmation_code = serializers.CharField(write_only=True, required=True)
 
     def validate(self, data):
-        '''Валидирует username и confirmation_code.'''
+        """Валидирует username и confirmation_code."""
 
         username = data['username']
         confirmation_code = data['confirmation_code']
@@ -84,4 +84,18 @@ class AuthSerializer(serializers.Serializer):
             )
         data['user'] = user
         return data
-    
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели CustomUser."""
+
+    class Meta:
+        model = CustomUser
+        fields = (
+            'username',
+            'email',
+            'first_name',
+            'last_name',
+            'bio',
+            'role'
+        )
