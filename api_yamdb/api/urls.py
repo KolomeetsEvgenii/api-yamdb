@@ -1,14 +1,24 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from api.views import AuthViewSet, SendCodeViewSet, UserViewSet
+from api.views import (
+    AuthViewSet,
+    CategoryViewSet,
+    GenreViewSet,
+    SendCodeViewSet,
+    UserViewSet
+)
+
+
+app_name = 'api'
 
 router_v1 = DefaultRouter()
 router_v1.register('auth/token', AuthViewSet, basename='token')
 router_v1.register('auth/signup', SendCodeViewSet, basename='signup')
-router_v1.register('users', UserViewSet, basename='users')  
+router_v1.register('categories', CategoryViewSet, basename='categories')
+router_v1.register('genres', GenreViewSet, basename='genres')
+router_v1.register('users', UserViewSet, basename='users') 
 
 urlpatterns = [
     path('v1/', include(router_v1.urls)),
 ]
-    

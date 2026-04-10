@@ -4,9 +4,24 @@ from rest_framework import serializers
 
 from users.models import CustomUser
 from users.utils import send_code
+from works.models import Category, Genre
 
 
-# Auth and User Serializers
+class CategorySerializer(serializers.ModelSerializer):
+    """Сериализатор для категорий."""
+
+    class Meta:
+        model = Category
+        fields = ('name', 'slug')
+
+
+class GenreSerializer(serializers.ModelSerializer):
+    """Сериализатор для жанров."""
+
+    class Meta:
+        model = Genre
+        fields = ('name', 'slug')
+
 
 class SendCodeEmailSerializer(serializers.Serializer):
     """Сериализатор для отправки кода подтверждения на email."""
@@ -14,7 +29,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
     username = serializers.CharField(
         required=True,
         max_length=150,
-        validators = [
+        validators=[
             RegexValidator(
                 regex=r'^[\w.@+-]+\Z',
                 message=(
@@ -36,7 +51,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
         return value
 
     def save(self):
-        """Создаёт, либо обновляет объект user, и отправляет код."""
+        """Создаёт или обновляет user и отправляет код."""
 
         username = self.validated_data['username']
         email = self.validated_data['email']
