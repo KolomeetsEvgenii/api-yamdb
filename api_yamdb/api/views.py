@@ -1,20 +1,24 @@
+from django.db.models import Avg
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, mixins, serializers, status, viewsets
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from api.permissions import IsAdminOrReadOnly
+from api.filters import TitleFilter
+from api.permissions import IsAdminOrReadOnly, IsAdminRoleOrSuperuser
 from api.serializers import (
     AuthSerializer,
     CategorySerializer,
     GenreSerializer,
     SendCodeEmailSerializer,
-    UserSerializer
+    TitleReadSerializer,
+    TitleWriteSerializer,
+    UserSerializer,
 )
-from api.permissions import IsAdminRoleOrSuperuser
 from users.models import CustomUser
-from works.models import Category, Genre
+from works.models import Category, Genre, Title
 
 
 class CreateListDestroyViewSet(
@@ -45,6 +49,35 @@ class GenreViewSet(CreateListDestroyViewSet):
     serializer_class = GenreSerializer
 
 
+class TitleViewSet(viewsets.ModelViewSet):
+    """Вьюсет для произведений."""
+
+    permission_classes = (IsAdminOrReadOnly,)
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    filter_backends = (DjangoFilterBackend,)
+    filterset_class = TitleFilter
+
+    def get_queryset(self):
+        """Возвращает queryset произведений."""
+        return Title.objects.all().order_by('id')
+
+    def get_serializer_class(self):
+        """Возвращает сериализатор в зависимости от метода."""
+        if self.request.method in ('POST', 'PATCH'):
+            return TitleWriteSerializer
+        return TitleReadSerializer
+
+    def create(self, request, *args, **kwargs):
+        """
+        Создаёт произведение и возвращает данные в формате read serializer.
+         """
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        read_serializer = TitleReadSerializer(serializer.instance)
+        return Response(read_serializer.data, status=status.HTTP_201_CREATED)
+
+
 class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     """ViewSet для отправки кода подтверждения на email."""
 
@@ -53,7 +86,6 @@ class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
     def create(self, request, *args, **kwargs):
         """Обрабатывает отправку кода подтверждения."""
-
         serializer = self.get_serializer(data=request.data)
         try:
             serializer.is_valid(raise_exception=True)
@@ -77,7 +109,6 @@ class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
     def create(self, request, *args, **kwargs):
         """Обрабатывает аутентификацию."""
-
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data['user']
@@ -89,8 +120,9 @@ class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             status=status.HTTP_200_OK
         )
 
+
 class UserViewSet(viewsets.ModelViewSet):
-    '''ViewSet для управления пользователями.'''
+    """ViewSet для управления пользователями."""
 
     queryset = CustomUser.objects.all()
     serializer_class = UserSerializer
@@ -98,7 +130,6 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         """Выдаёт разные права для стандартных операций и для `me` action."""
-        
         if getattr(self, 'action', None) == 'me':
             return [IsAuthenticated()]
         return [IsAdminRoleOrSuperuser()]
@@ -106,7 +137,6 @@ class UserViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get', 'patch'], url_path='me')
     def me(self, request):
         """Эндпоинт `/users/me/` — получение и изменение своего профиля."""
-
         user = request.user
         if request.method == 'GET':
             serializer = self.get_serializer(user)
