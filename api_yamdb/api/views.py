@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from django.shortcuts import get_object_or_404
@@ -45,3 +46,125 @@ class CommentViewSet(viewsets.ModelViewSet):
             author=self.request.user,
             review=review
         )
+=======
+from rest_framework import filters, mixins, serializers, status, viewsets
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import action
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from api.permissions import IsAdminOrReadOnly
+from api.serializers import (
+    AuthSerializer,
+    CategorySerializer,
+    GenreSerializer,
+    SendCodeEmailSerializer,
+    UserSerializer
+)
+from api.permissions import IsAdminRoleOrSuperuser
+from users.models import CustomUser
+from works.models import Category, Genre
+
+
+class CreateListDestroyViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Вьюсет с действиями list, create, destroy."""
+
+    permission_classes = (IsAdminOrReadOnly,)
+    filter_backends = (filters.SearchFilter,)
+    search_fields = ('name',)
+    lookup_field = 'slug'
+
+
+class CategoryViewSet(CreateListDestroyViewSet):
+    """Вьюсет для категорий."""
+
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+
+
+class GenreViewSet(CreateListDestroyViewSet):
+    """Вьюсет для жанров."""
+
+    queryset = Genre.objects.all()
+    serializer_class = GenreSerializer
+
+
+class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+    """ViewSet для отправки кода подтверждения на email."""
+
+    queryset = CustomUser.objects.all()
+    serializer_class = SendCodeEmailSerializer
+
+    def create(self, request, *args, **kwargs):
+        """Обрабатывает отправку кода подтверждения."""
+
+        serializer = self.get_serializer(data=request.data)
+        try:
+            serializer.is_valid(raise_exception=True)
+            user = serializer.save()
+            return Response(
+                {
+                    'message': 'Код отправлен на указанный адрес.',
+                    'email': user.email
+                },
+                status=status.HTTP_200_OK
+            )
+        except serializers.ValidationError as error:
+            return Response(error.detail, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+    """ViewSet для аутентификации пользователя по коду подтверждения."""
+
+    queryset = CustomUser.objects.all()
+    serializer_class = AuthSerializer
+
+    def create(self, request, *args, **kwargs):
+        """Обрабатывает аутентификацию."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data['user']
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                'token': str(refresh.access_token),
+            },
+            status=status.HTTP_200_OK
+        )
+
+class UserViewSet(viewsets.ModelViewSet):
+    '''ViewSet для управления пользователями.'''
+
+    queryset = CustomUser.objects.all()
+    serializer_class = UserSerializer
+    lookup_field = 'username'
+
+    def get_permissions(self):
+        """Выдаёт разные права для стандартных операций и для `me` action."""
+        
+        if getattr(self, 'action', None) == 'me':
+            return [IsAuthenticated()]
+        return [IsAdminRoleOrSuperuser()]
+
+    @action(detail=False, methods=['get', 'patch'], url_path='me')
+    def me(self, request):
+        """Эндпоинт `/users/me/` — получение и изменение своего профиля."""
+
+        user = request.user
+        if request.method == 'GET':
+            serializer = self.get_serializer(user)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        data = request.data.copy()
+        if not getattr(user, 'is_admin', False):
+            data.pop('role', None)
+        serializer = self.get_serializer(user, data=data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+>>>>>>> 36593b3cb7cf5d3f5cdb7eae10c260a3bc6a3cb1

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from django.urls import path
 from .views import ReviewViewSet, CommentViewSet
 
@@ -40,4 +41,29 @@ urlpatterns = [
         'titles/<int:title_id>/reviews/<int:review_id>/comments/<int:pk>/',
         comment_detail
     ),
+=======
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
+from api.views import (
+    AuthViewSet,
+    CategoryViewSet,
+    GenreViewSet,
+    SendCodeViewSet,
+    UserViewSet
+)
+
+
+app_name = 'api'
+
+router_v1 = DefaultRouter()
+router_v1.register('auth/token', AuthViewSet, basename='token')
+router_v1.register('auth/signup', SendCodeViewSet, basename='signup')
+router_v1.register('categories', CategoryViewSet, basename='categories')
+router_v1.register('genres', GenreViewSet, basename='genres')
+router_v1.register('users', UserViewSet, basename='users') 
+
+urlpatterns = [
+    path('v1/', include(router_v1.urls)),
+>>>>>>> 36593b3cb7cf5d3f5cdb7eae10c260a3bc6a3cb1
 ]

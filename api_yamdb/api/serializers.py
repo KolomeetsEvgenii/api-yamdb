@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from rest_framework import serializers
 from reviews.models import Review, Comment
 
@@ -54,4 +55,121 @@ class CommentSerializer(serializers.ModelSerializer):
             'author',
             'pub_date',
             'review'
+=======
+from django.core.validators import RegexValidator
+from django.utils import timezone
+from rest_framework import serializers
+
+from users.models import CustomUser
+from users.utils import send_code
+from works.models import Category, Genre
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    """Сериализатор для категорий."""
+
+    class Meta:
+        model = Category
+        fields = ('name', 'slug')
+
+
+class GenreSerializer(serializers.ModelSerializer):
+    """Сериализатор для жанров."""
+
+    class Meta:
+        model = Genre
+        fields = ('name', 'slug')
+
+
+class SendCodeEmailSerializer(serializers.Serializer):
+    """Сериализатор для отправки кода подтверждения на email."""
+
+    username = serializers.CharField(
+        required=True,
+        max_length=150,
+        validators=[
+            RegexValidator(
+                regex=r'^[\w.@+-]+\Z',
+                message=(
+                    'Имя пользователя может содержать только буквы, '
+                    'цифры и символы @/./+/-/_.'
+                )
+            )
+        ]
+    )
+    email = serializers.EmailField(required=True)
+
+    def validate_username(self, value):
+        """Проверяет, что username не равен 'me'."""
+
+        if value.lower() == 'me':
+            raise serializers.ValidationError(
+                'Использование имени "me" в качестве username запрещено.'
+            )
+        return value
+
+    def save(self):
+        """Создаёт или обновляет user и отправляет код."""
+
+        username = self.validated_data['username']
+        email = self.validated_data['email']
+
+        try:
+            user = CustomUser.objects.get(username=username)
+            if user:
+                send_code(user)
+                return user
+        except CustomUser.DoesNotExist:
+            user = CustomUser.objects.create_user(
+                username=username,
+                email=email
+            )
+            send_code(user)
+            return user
+
+
+class AuthSerializer(serializers.Serializer):
+    """Сериализатор для аутентификации пользователя."""
+
+    username = serializers.CharField(required=True, max_length=150)
+    confirmation_code = serializers.CharField(write_only=True, required=True)
+
+    def validate(self, data):
+        """Валидирует username и confirmation_code."""
+
+        username = data['username']
+        confirmation_code = data['confirmation_code']
+        now = timezone.now()
+
+        try:
+            user = CustomUser.objects.get(username=username)
+        except CustomUser.DoesNotExist:
+            raise serializers.ValidationError(
+                'Пользователь с данным именем не найден.'
+            )
+        if user.confirmation_code != confirmation_code:
+            raise serializers.ValidationError(
+                'Вы ввели неверный код.'
+            )
+        if user.code_expires_at < now:
+            raise serializers.ValidationError(
+                'Токен больше не действителен.'
+            )
+        data['user'] = user
+        return data
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели CustomUser."""
+
+    class Meta:
+        model = CustomUser
+        fields = (
+            'username',
+            'email',
+            'first_name',
+            'last_name',
+            'bio',
+            'role'
+>>>>>>> 36593b3cb7cf5d3f5cdb7eae10c260a3bc6a3cb1
         )
