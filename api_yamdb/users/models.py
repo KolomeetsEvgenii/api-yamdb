@@ -45,10 +45,10 @@ class CustomUser(AbstractUser):
     def is_admin(self):
         """True, если юзер — 'is_superuser or role == ROLE_ADMIN'."""
 
-        return bool(self.is_superuser or self.role == self.ROLE_ADMIN)
+        return bool(self.is_superuser or self.role == ROLE_ADMIN)
 
     @property
     def is_moderator(self):
         """True, если юзер — 'role == ROLE_MODERATOR'."""
 
-        return self.role == self.ROLE_MODERATOR
+        return self.role == ROLE_MODERATOR
