@@ -1,5 +1,7 @@
 from rest_framework import filters, mixins, serializers, status, viewsets
 from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import action
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from api.permissions import IsAdminOrReadOnly
@@ -8,7 +10,9 @@ from api.serializers import (
     CategorySerializer,
     GenreSerializer,
     SendCodeEmailSerializer,
+    UserSerializer
 )
+from api.permissions import IsAdminRoleOrSuperuser
 from users.models import CustomUser
 from works.models import Category, Genre
 
@@ -84,3 +88,33 @@ class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             },
             status=status.HTTP_200_OK
         )
+
+class UserViewSet(viewsets.ModelViewSet):
+    '''ViewSet для управления пользователями.'''
+
+    queryset = CustomUser.objects.all()
+    serializer_class = UserSerializer
+    lookup_field = 'username'
+
+    def get_permissions(self):
+        """Выдаёт разные права для стандартных операций и для `me` action."""
+        
+        if getattr(self, 'action', None) == 'me':
+            return [IsAuthenticated()]
+        return [IsAdminRoleOrSuperuser()]
+
+    @action(detail=False, methods=['get', 'patch'], url_path='me')
+    def me(self, request):
+        """Эндпоинт `/users/me/` — получение и изменение своего профиля."""
+
+        user = request.user
+        if request.method == 'GET':
+            serializer = self.get_serializer(user)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        data = request.data.copy()
+        if not getattr(user, 'is_admin', False):
+            data.pop('role', None)
+        serializer = self.get_serializer(user, data=data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)

@@ -1,17 +1,20 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from users.constants import ROLE_ADMIN, ROLE_MODERATOR, ROLE_USER
+
 
 class CustomUser(AbstractUser):
+
     bio = models.TextField(blank=True, verbose_name='Биография')
     role = models.CharField(
         max_length=20,
         choices=[
-            ('user', 'User'),
-            ('moderator', 'Moderator'),
-            ('admin', 'Admin'),
+            (ROLE_USER, 'User'),
+            (ROLE_MODERATOR, 'Moderator'),
+            (ROLE_ADMIN, 'Admin'),
         ],
-        default='user',
+        default=ROLE_USER,
         verbose_name='Роль'
     )
     confirmation_code = models.CharField(
@@ -37,3 +40,15 @@ class CustomUser(AbstractUser):
 
     def __str__(self):
         return f'{self.username} - {self.email}'
+
+    @property
+    def is_admin(self):
+        """True, если юзер — 'is_superuser or role == ROLE_ADMIN'."""
+
+        return bool(self.is_superuser or self.role == ROLE_ADMIN)
+
+    @property
+    def is_moderator(self):
+        """True, если юзер — 'role == ROLE_MODERATOR'."""
+
+        return self.role == ROLE_MODERATOR

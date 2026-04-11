@@ -99,3 +99,18 @@ class AuthSerializer(serializers.Serializer):
             )
         data['user'] = user
         return data
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели CustomUser."""
+
+    class Meta:
+        model = CustomUser
+        fields = (
+            'username',
+            'email',
+            'first_name',
+            'last_name',
+            'bio',
+            'role'
+        )
