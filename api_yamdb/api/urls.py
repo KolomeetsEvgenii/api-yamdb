@@ -7,7 +7,6 @@ from .views import (
     CategoryViewSet,
     GenreViewSet,
     SendCodeViewSet,
-<<<<<<< HEAD
     AuthViewSet,
     UserViewSet
 )
@@ -19,21 +18,6 @@ router.register('genres', GenreViewSet, basename='genres')
 router.register('users', UserViewSet, basename='users')
 router.register('auth/signup', SendCodeViewSet, basename='signup')
 router.register('auth/token', AuthViewSet, basename='token')
-=======
-    TitleViewSet,
-    UserViewSet,
-)
-
-app_name = 'api'
-
-router_v1 = DefaultRouter()
-router_v1.register('auth/token', AuthViewSet, basename='token')
-router_v1.register('auth/signup', SendCodeViewSet, basename='signup')
-router_v1.register('categories', CategoryViewSet, basename='categories')
-router_v1.register('genres', GenreViewSet, basename='genres')
-router_v1.register('titles', TitleViewSet, basename='titles')
-router_v1.register('users', UserViewSet, basename='users')
->>>>>>> bb287fc53b3a805b3b83792f7c522c1f413ec084
 
 urlpatterns = [
     path('', include(router.urls)),
