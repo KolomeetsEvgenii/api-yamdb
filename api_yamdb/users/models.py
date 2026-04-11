@@ -5,6 +5,8 @@ from users.constants import ROLE_ADMIN, ROLE_MODERATOR, ROLE_USER
 
 
 class CustomUser(AbstractUser):
+    """Модель пользователя."""
+
     email = models.EmailField(
         'email address',
         unique=True,

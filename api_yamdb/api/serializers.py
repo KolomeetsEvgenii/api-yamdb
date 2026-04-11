@@ -11,6 +11,8 @@ from works.models import Category, Genre, Title
 
 
 class ReviewSerializer(serializers.ModelSerializer):
+    """Сериализатор для отзывов."""
+
     author = serializers.SlugRelatedField(
         slug_field='username',
         read_only=True
@@ -29,6 +31,10 @@ class ReviewSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, data):
+        """Проверяет, что пользователь не оставил
+        более одного отзыва на произведение.
+        """
+
         request = self.context.get('request')
 
         if request.method == 'POST':
@@ -46,6 +52,8 @@ class ReviewSerializer(serializers.ModelSerializer):
 
 
 class CommentSerializer(serializers.ModelSerializer):
+    """Сериализатор для комментариев."""
+
     author = serializers.SlugRelatedField(
         slug_field='username',
         read_only=True
