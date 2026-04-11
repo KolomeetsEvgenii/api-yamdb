@@ -1,4 +1,6 @@
 from django.core.validators import RegexValidator
+from django.shortcuts import get_object_or_404
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -136,7 +138,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
             )
         ]
     )
-    email = serializers.EmailField(required=True)
+    email = serializers.EmailField(required=True, max_length=254)
 
     def validate_username(self, value):
         """Проверяет, что username не равен 'me'."""
@@ -146,6 +148,27 @@ class SendCodeEmailSerializer(serializers.Serializer):
                 'Использование имени "me" в качестве username запрещено.'
             )
         return value
+    
+    def validate(self, data):
+        """Проверяет, что email не используется юзером с другим username."""
+
+        email = data.get('email')
+        cur_username = data.get('username')
+        users = CustomUser.objects.filter(
+            Q(email=email) | Q(username=cur_username)
+        )
+        for user in users:
+            if user.email == email and user.username != cur_username:
+                raise serializers.ValidationError({
+                    'username': (
+                        'Username не совпадает с указанным при регистрации.'
+                    )
+                })
+            if user.username == cur_username and user.email != email:
+                raise serializers.ValidationError({
+                    'email': 'Email не совпадает с указанным при регистрации.'
+                })
+        return data
 
     def save(self):
         """Создаёт или обновляет user и отправляет код."""
@@ -179,13 +202,7 @@ class AuthSerializer(serializers.Serializer):
         username = data['username']
         confirmation_code = data['confirmation_code']
         now = timezone.now()
-
-        try:
-            user = CustomUser.objects.get(username=username)
-        except CustomUser.DoesNotExist:
-            raise serializers.ValidationError(
-                'Пользователь с данным именем не найден.'
-            )
+        user = get_object_or_404(CustomUser, username=username)
         if user.confirmation_code != confirmation_code:
             raise serializers.ValidationError(
                 'Вы ввели неверный код.'
