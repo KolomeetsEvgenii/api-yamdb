@@ -5,7 +5,11 @@ from users.constants import ROLE_ADMIN, ROLE_MODERATOR, ROLE_USER
 
 
 class CustomUser(AbstractUser):
-
+    email = models.EmailField(
+        'email address',
+        unique=True,
+        max_length=254
+    )
     bio = models.TextField(blank=True, verbose_name='Биография')
     role = models.CharField(
         max_length=20,

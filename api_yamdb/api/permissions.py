@@ -24,8 +24,7 @@ class IsAdminOrReadOnly(BasePermission):
         return (
             user.is_authenticated
             and (
-                getattr(user, 'role', None) == 'admin'
-                or user.is_superuser
-                or user.is_staff
+                getattr(user, 'is_admin', False)
+                or getattr(user, 'is_staff', False)
             )
         )

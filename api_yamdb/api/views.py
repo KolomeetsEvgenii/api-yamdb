@@ -92,7 +92,7 @@ class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             user = serializer.save()
             return Response(
                 {
-                    'message': 'Код отправлен на указанный адрес.',
+                    'username': user.username,
                     'email': user.email
                 },
                 status=status.HTTP_200_OK
@@ -126,7 +126,18 @@ class UserViewSet(viewsets.ModelViewSet):
 
     queryset = CustomUser.objects.all()
     serializer_class = UserSerializer
+    filter_backends = [filters.SearchFilter]
     lookup_field = 'username'
+    search_fields = ['username',]
+    http_method_names = [
+        'get',
+        'post',
+        'patch',
+        'delete',
+        'head',
+        'options',
+        'trace'
+    ]
 
     def get_permissions(self):
         """Выдаёт разные права для стандартных операций и для `me` action."""
@@ -134,9 +145,11 @@ class UserViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated()]
         return [IsAdminRoleOrSuperuser()]
 
-    @action(detail=False, methods=['get', 'patch'], url_path='me')
+    @action(detail=False, methods=['get', 'patch', 'delete'], url_path='me')
     def me(self, request):
         """Эндпоинт `/users/me/` — получение и изменение своего профиля."""
+        if request.method == 'DELETE':
+            return Response(status=status.HTTP_405_METHOD_NOT_ALLOWED)
         user = request.user
         if request.method == 'GET':
             serializer = self.get_serializer(user)
