@@ -1,22 +1,30 @@
 from django.db.models import Avg
+from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, mixins, serializers, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import (
+    IsAuthenticated, 
+    IsAuthenticatedOrReadOnly
+)
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from api.constants import REQUEST_METHODS
 from api.filters import TitleFilter
-from api.permissions import IsAdminOrReadOnly, IsAdminRoleOrSuperuser
-from api.serializers import (
-    AuthSerializer,
-    CategorySerializer,
-    GenreSerializer,
-    SendCodeEmailSerializer,
-    TitleReadSerializer,
-    TitleWriteSerializer,
-    UserSerializer,
+from api.permissions import (
+    IsAdminOrReadOnly,
+    IsAdminRoleOrSuperuser,
+    IsAuthorModeratorAdminOrReadOnly
 )
+from api.serializers import (
+    AuthSerializer, CategorySerializer,
+    CommentSerializer, GenreSerializer,
+    ReviewSerializer, SendCodeEmailSerializer,
+    TitleReadSerializer, TitleWriteSerializer,
+    UserSerializer
+)
+from reviews.models import Comment, Review
 from users.models import CustomUser
 from works.models import Category, Genre, Title
 
@@ -86,6 +94,7 @@ class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
     def create(self, request, *args, **kwargs):
         """Обрабатывает отправку кода подтверждения."""
+
         serializer = self.get_serializer(data=request.data)
         try:
             serializer.is_valid(raise_exception=True)
@@ -109,6 +118,7 @@ class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
     def create(self, request, *args, **kwargs):
         """Обрабатывает аутентификацию."""
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data['user']
@@ -129,15 +139,7 @@ class UserViewSet(viewsets.ModelViewSet):
     filter_backends = [filters.SearchFilter]
     lookup_field = 'username'
     search_fields = ['username',]
-    http_method_names = [
-        'get',
-        'post',
-        'patch',
-        'delete',
-        'head',
-        'options',
-        'trace'
-    ]
+    http_method_names = REQUEST_METHODS
 
     def get_permissions(self):
         """Выдаёт разные права для стандартных операций и для `me` action."""
@@ -161,3 +163,45 @@ class UserViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ReviewViewSet(viewsets.ModelViewSet):
+    serializer_class = ReviewSerializer
+    permission_classes = [
+        IsAuthenticatedOrReadOnly,
+        IsAuthorModeratorAdminOrReadOnly
+    ]
+    http_method_names = REQUEST_METHODS
+
+    def get_queryset(self):
+        title_id = self.kwargs.get('title_id')
+        return Review.objects.filter(title_id=title_id)
+
+    def perform_create(self, serializer):
+        serializer.save(
+            author=self.request.user,
+            title_id=self.kwargs.get('title_id')
+        )
+
+
+class CommentViewSet(viewsets.ModelViewSet):
+    serializer_class = CommentSerializer
+    permission_classes = [
+        IsAuthenticatedOrReadOnly,
+        IsAuthorModeratorAdminOrReadOnly
+    ]
+    http_method_names = REQUEST_METHODS
+
+    def get_queryset(self):
+        review_id = self.kwargs.get('review_id')
+        return Comment.objects.filter(review_id=review_id)
+
+    def perform_create(self, serializer):
+        review = get_object_or_404(
+            Review,
+            id=self.kwargs.get('review_id')
+        )
+        serializer.save(
+            author=self.request.user,
+            review=review
+        )

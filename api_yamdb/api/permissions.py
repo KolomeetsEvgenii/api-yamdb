@@ -1,4 +1,4 @@
-from rest_framework.permissions import BasePermission, SAFE_METHODS
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 
 class IsAdminRoleOrSuperuser(BasePermission):
@@ -27,4 +27,21 @@ class IsAdminOrReadOnly(BasePermission):
                 getattr(user, 'is_admin', False)
                 or getattr(user, 'is_staff', False)
             )
+        )
+
+
+class IsAuthorModeratorAdminOrReadOnly(BasePermission):
+    """Разрешает редактировать объект только автору,
+    модератору или администратору."""
+
+    def has_object_permission(self, request, view, obj):
+        if request.method in SAFE_METHODS:
+            return True
+
+        user = request.user
+
+        return (
+            obj.author == user
+            or getattr(user, 'is_moderator', False)
+            or getattr(user, 'is_admin', False)
         )
