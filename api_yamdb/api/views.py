@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from rest_framework import filters, mixins, status, viewsets
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated
@@ -18,6 +19,29 @@ from .serializers import (
     AuthSerializer,
     UserSerializer
 )
+=======
+from django.db.models import Avg
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, mixins, serializers, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from api.filters import TitleFilter
+from api.permissions import IsAdminOrReadOnly, IsAdminRoleOrSuperuser
+from api.serializers import (
+    AuthSerializer,
+    CategorySerializer,
+    GenreSerializer,
+    SendCodeEmailSerializer,
+    TitleReadSerializer,
+    TitleWriteSerializer,
+    UserSerializer,
+)
+from users.models import CustomUser
+from works.models import Category, Genre, Title
+>>>>>>> bb287fc53b3a805b3b83792f7c522c1f413ec084
 
 from .permissions import (
     IsAuthorModeratorAdminOrReadOnly,
@@ -92,13 +116,51 @@ class GenreViewSet(CreateListDestroyViewSet):
     serializer_class = GenreSerializer
 
 
+<<<<<<< HEAD
 # ===== AUTH =====
+=======
+class TitleViewSet(viewsets.ModelViewSet):
+    """Вьюсет для произведений."""
+
+    permission_classes = (IsAdminOrReadOnly,)
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    filter_backends = (DjangoFilterBackend,)
+    filterset_class = TitleFilter
+
+    def get_queryset(self):
+        """Возвращает queryset произведений."""
+        return Title.objects.all().order_by('id')
+
+    def get_serializer_class(self):
+        """Возвращает сериализатор в зависимости от метода."""
+        if self.request.method in ('POST', 'PATCH'):
+            return TitleWriteSerializer
+        return TitleReadSerializer
+
+    def create(self, request, *args, **kwargs):
+        """
+        Создаёт произведение и возвращает данные в формате read serializer.
+         """
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        read_serializer = TitleReadSerializer(serializer.instance)
+        return Response(read_serializer.data, status=status.HTTP_201_CREATED)
+
+
+class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+    """ViewSet для отправки кода подтверждения на email."""
+>>>>>>> bb287fc53b3a805b3b83792f7c522c1f413ec084
 
 class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     queryset = CustomUser.objects.all()
     serializer_class = SendCodeEmailSerializer
 
     def create(self, request, *args, **kwargs):
+<<<<<<< HEAD
+=======
+        """Обрабатывает отправку кода подтверждения."""
+>>>>>>> bb287fc53b3a805b3b83792f7c522c1f413ec084
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
@@ -116,6 +178,10 @@ class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     serializer_class = AuthSerializer
 
     def create(self, request, *args, **kwargs):
+<<<<<<< HEAD
+=======
+        """Обрабатывает аутентификацию."""
+>>>>>>> bb287fc53b3a805b3b83792f7c522c1f413ec084
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data['user']
@@ -125,6 +191,12 @@ class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             status=status.HTTP_200_OK
         )
 
+<<<<<<< HEAD
+=======
+
+class UserViewSet(viewsets.ModelViewSet):
+    """ViewSet для управления пользователями."""
+>>>>>>> bb287fc53b3a805b3b83792f7c522c1f413ec084
 
 # ===== USERS =====
 
@@ -134,12 +206,21 @@ class UserViewSet(viewsets.ModelViewSet):
     lookup_field = 'username'
 
     def get_permissions(self):
+<<<<<<< HEAD
         if self.action == 'me':
+=======
+        """Выдаёт разные права для стандартных операций и для `me` action."""
+        if getattr(self, 'action', None) == 'me':
+>>>>>>> bb287fc53b3a805b3b83792f7c522c1f413ec084
             return [IsAuthenticated()]
         return [IsAdminRoleOrSuperuser()]
 
     @action(detail=False, methods=['get', 'patch'], url_path='me')
     def me(self, request):
+<<<<<<< HEAD
+=======
+        """Эндпоинт `/users/me/` — получение и изменение своего профиля."""
+>>>>>>> bb287fc53b3a805b3b83792f7c522c1f413ec084
         user = request.user
 
         if request.method == 'GET':

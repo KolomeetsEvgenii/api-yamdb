@@ -5,7 +5,7 @@ from rest_framework import serializers
 from reviews.models import Review, Comment
 from users.models import CustomUser
 from users.utils import send_code
-from works.models import Category, Genre
+from works.models import Category, Genre, Title
 
 
 # ===== REVIEWS =====
@@ -77,7 +77,56 @@ class GenreSerializer(serializers.ModelSerializer):
         fields = ('name', 'slug')
 
 
+<<<<<<< HEAD
 # ===== AUTH =====
+=======
+class TitleReadSerializer(serializers.ModelSerializer):
+    """Сериализатор для чтения произведений."""
+
+    genre = GenreSerializer(many=True, read_only=True)
+    category = CategorySerializer(read_only=True)
+    rating = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Title
+        fields = (
+            'id',
+            'name',
+            'year',
+            'rating',
+            'description',
+            'genre',
+            'category',
+        )
+
+
+class TitleWriteSerializer(serializers.ModelSerializer):
+    """Сериализатор для создания и обновления произведений."""
+
+    genre = serializers.SlugRelatedField(
+        many=True,
+        slug_field='slug',
+        queryset=Genre.objects.all(),
+    )
+    category = serializers.SlugRelatedField(
+        slug_field='slug',
+        queryset=Category.objects.all(),
+    )
+
+    class Meta:
+        model = Title
+        fields = (
+            'name',
+            'year',
+            'description',
+            'genre',
+            'category',
+        )
+
+
+class SendCodeEmailSerializer(serializers.Serializer):
+    """Сериализатор для отправки кода подтверждения на email."""
+>>>>>>> bb287fc53b3a805b3b83792f7c522c1f413ec084
 
 class SendCodeEmailSerializer(serializers.Serializer):
     username = serializers.CharField(
