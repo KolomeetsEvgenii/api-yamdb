@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from users_reviews.models import Review, Comment
+from users_reviews.models import Comment, Review
 
 
 @admin.register(Review)

@@ -2,14 +2,9 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from api.views import (
-    ReviewViewSet,
-    CommentViewSet,
-    AuthViewSet,
-    CategoryViewSet,
-    GenreViewSet,
-    SendCodeViewSet,
-    TitleViewSet,
-    UserViewSet,
+    AuthViewSet, CategoryViewSet, CommentViewSet,
+    GenreViewSet, ReviewViewSet, SendCodeViewSet,
+    TitleViewSet, UserViewSet
 )
 
 

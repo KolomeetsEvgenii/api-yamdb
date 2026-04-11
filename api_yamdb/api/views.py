@@ -1,35 +1,32 @@
-from django.shortcuts import get_object_or_404
 from django.db.models import Avg
+from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import (
-    IsAuthenticated, IsAuthenticatedOrReadOnly, IsAuthenticated
+    IsAuthenticated, 
+    IsAuthenticatedOrReadOnly
 )
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from api.constants import REQUEST_METHODS
 from api.filters import TitleFilter
 from api.permissions import (
     IsAdminOrReadOnly,
     IsAdminRoleOrSuperuser,
-    IsAuthorModeratorAdminOrReadOnly,
+    IsAuthorModeratorAdminOrReadOnly
 )
 from api.serializers import (
-    ReviewSerializer,
-    CommentSerializer,
-    AuthSerializer,
-    CategorySerializer,
-    GenreSerializer,
-    SendCodeEmailSerializer,
-    TitleReadSerializer,
-    TitleWriteSerializer,
-    UserSerializer,
+    AuthSerializer, CategorySerializer,
+    CommentSerializer, GenreSerializer,
+    ReviewSerializer, SendCodeEmailSerializer,
+    TitleReadSerializer, TitleWriteSerializer,
+    UserSerializer
 )
+from reviews.models import Comment, Review
 from users.models import CustomUser
 from works.models import Category, Genre, Title
-from users_reviews.models import Review, Comment
-
 
 
 class CreateListDestroyViewSet(
@@ -142,15 +139,7 @@ class UserViewSet(viewsets.ModelViewSet):
     filter_backends = [filters.SearchFilter]
     lookup_field = 'username'
     search_fields = ['username',]
-    http_method_names = [
-        'get',
-        'post',
-        'patch',
-        'delete',
-        'head',
-        'options',
-        'trace'
-    ]
+    http_method_names = REQUEST_METHODS
 
     def get_permissions(self):
         """Выдаёт разные права для стандартных операций и для `me` action."""
@@ -182,6 +171,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
         IsAuthenticatedOrReadOnly,
         IsAuthorModeratorAdminOrReadOnly
     ]
+    http_method_names = REQUEST_METHODS
 
     def get_queryset(self):
         title_id = self.kwargs.get('title_id')
@@ -200,6 +190,7 @@ class CommentViewSet(viewsets.ModelViewSet):
         IsAuthenticatedOrReadOnly,
         IsAuthorModeratorAdminOrReadOnly
     ]
+    http_method_names = REQUEST_METHODS
 
     def get_queryset(self):
         review_id = self.kwargs.get('review_id')

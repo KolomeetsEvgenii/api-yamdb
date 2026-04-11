@@ -1,6 +1,6 @@
+from datetime import timedelta
 from pathlib import Path
 
-from datetime import timedelta
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -21,7 +21,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'works',
     'users',
-    'users_reviews',
+    'reviews',
     'api',
     'djoser',
     'rest_framework_simplejwt',

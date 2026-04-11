@@ -1,6 +1,6 @@
-from django.db import models
 from django.conf import settings
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
 
 
 class Review(models.Model):
@@ -18,9 +18,11 @@ class Review(models.Model):
         on_delete=models.CASCADE,
         related_name='reviews'
     )
-
-    # ВРЕМЕННО (пока нет Title)
-    title = models.IntegerField()
+    title = models.ForeignKey(
+        'works.Title',
+        on_delete=models.CASCADE,
+        related_name='reviews'
+    )
 
     class Meta:
         constraints = [

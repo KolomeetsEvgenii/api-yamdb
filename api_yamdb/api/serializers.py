@@ -1,20 +1,21 @@
 from django.core.validators import RegexValidator
-from django.shortcuts import get_object_or_404
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers
 
+from reviews.models import Comment, Review
 from users.models import CustomUser
 from users.utils import send_code
 from works.models import Category, Genre, Title
-from users_reviews.models import Review, Comment
+
 
 class ReviewSerializer(serializers.ModelSerializer):
     author = serializers.SlugRelatedField(
         slug_field='username',
         read_only=True
     )
-    title = serializers.IntegerField(read_only=True)
+    title = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = Review
