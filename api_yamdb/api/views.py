@@ -67,7 +67,9 @@ class TitleViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         """Возвращает queryset произведений."""
-        return Title.objects.all().order_by('id')
+        return Title.objects.annotate(
+            rating=Avg('reviews__score')
+        ).order_by('id')
 
     def get_serializer_class(self):
         """Возвращает сериализатор в зависимости от метода."""
