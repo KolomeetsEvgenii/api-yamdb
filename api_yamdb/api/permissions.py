@@ -2,7 +2,7 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 
 class IsAdminRoleOrSuperuser(BasePermission):
-    """Разрешает доступ только пользователям 
+    """Разрешает доступ только пользователям
     с role='admin' или суперпользователям.
     """
 

@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from works.models import Title
 
 
 class Review(models.Model):
@@ -24,7 +25,7 @@ class Review(models.Model):
         verbose_name='Автор'
     )
     title = models.ForeignKey(
-        'works.Title',
+        Title,
         on_delete=models.CASCADE,
         verbose_name='Произведение'
     )

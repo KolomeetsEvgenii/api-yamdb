@@ -157,7 +157,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
                 'Использование имени "me" в качестве username запрещено.'
             )
         return value
-    
+
     def validate(self, data):
         """Проверяет, что email не используется юзером с другим username."""
 
