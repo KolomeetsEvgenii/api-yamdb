@@ -2,8 +2,8 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from api.views import (
-    AuthViewSet, CategoryViewSet, CommentViewSet,
-    GenreViewSet, ReviewViewSet, SendCodeViewSet,
+    APIAuthenticate, CategoryViewSet, CommentViewSet,
+    GenreViewSet, ReviewViewSet, APISendCode,
     TitleViewSet, UserViewSet
 )
 
@@ -11,8 +11,6 @@ from api.views import (
 app_name = 'api'
 
 router_v1 = DefaultRouter()
-router_v1.register('auth/token', AuthViewSet, basename='token')
-router_v1.register('auth/signup', SendCodeViewSet, basename='signup')
 router_v1.register('categories', CategoryViewSet, basename='categories')
 router_v1.register('genres', GenreViewSet, basename='genres')
 router_v1.register('titles', TitleViewSet, basename='titles')
@@ -28,6 +26,14 @@ router_v1.register(
     basename='comments'
 )
 
+auth_url = [
+    path('signup/', APISendCode.as_view(), name='signup'),
+    path('token/', APIAuthenticate.as_view(), name='token'),
+]
+
+
 urlpatterns = [
+    path('v1/auth/', include(auth_url)),
     path('v1/', include(router_v1.urls)),
 ]
+
