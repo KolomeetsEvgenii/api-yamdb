@@ -9,7 +9,6 @@ class CategoryAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'slug')
     search_fields = ('name',)
-    ordering = ('name',)
 
 
 @admin.register(Genre)
@@ -18,7 +17,6 @@ class GenreAdmin(admin.ModelAdmin):
 
     list_display = ('name', 'slug')
     search_fields = ('name',)
-    ordering = ('name',)
 
 
 @admin.register(Title)
@@ -28,5 +26,4 @@ class TitleAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'year', 'category')
     search_fields = ('name',)
     list_filter = ('year', 'category', 'genre')
-    ordering = ('name',)
     filter_horizontal = ('genre',)
