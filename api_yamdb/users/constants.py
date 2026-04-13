@@ -1,3 +1,8 @@
 ROLE_USER = 'user'
 ROLE_MODERATOR = 'moderator'
 ROLE_ADMIN = 'admin'
+BASE_EMAIL = 'from@example.ru'
+CONF_CODE_LENGTH = 10
+EMAIL_LENGTH = 254
+USERNAME_LENGTH = 150
+ROLE_LENGTH = 20

@@ -4,13 +4,15 @@ from datetime import timedelta
 from django.core.mail import send_mail
 from django.utils import timezone
 
+from users.constants import BASE_EMAIL
 
-def change_code_fields(user, val_1, val_2, val_3):
+
+def change_code_fields(user, conf_code, created, expires):
     '''Сохраняет код и данные о нем в объект модели.'''
 
-    user.confirmation_code = val_1
-    user.code_created_at = val_2
-    user.code_expires_at = val_3
+    user.confirmation_code = conf_code
+    user.code_created_at = created
+    user.code_expires_at = expires
     user.save(
         update_fields=[
             'confirmation_code',
@@ -37,6 +39,6 @@ def send_code(user):
             f'{code}\n'
             'Код действителен в течение 10 минут.'
         ),
-        from_email='from@example.ru',
+        from_email=BASE_EMAIL,
         recipient_list=[user.email],
     )

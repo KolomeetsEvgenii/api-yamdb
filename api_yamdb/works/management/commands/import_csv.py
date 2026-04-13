@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand
 from django.utils.dateparse import parse_datetime
 
 from reviews.models import Comment, Review
-from users.models import CustomUser
+from users.models import Account
 from works.models import Category, Genre, Title
 
 
@@ -61,7 +61,7 @@ class Command(BaseCommand):
         with file_path.open(encoding='utf-8') as csvfile:
             reader = csv.DictReader(csvfile)
             for row in reader:
-                user, _ = CustomUser.objects.update_or_create(
+                user, _ = Account.objects.update_or_create(
                     id=int(row['id']),
                     defaults={
                         'username': row['username'],
@@ -111,7 +111,7 @@ class Command(BaseCommand):
             reader = csv.DictReader(csvfile)
             for row in reader:
                 title = Title.objects.get(id=int(row['title_id']))
-                author = CustomUser.objects.get(id=int(row['author']))
+                author = Account.objects.get(id=int(row['author']))
                 review, _ = Review.objects.update_or_create(
                     id=int(row['id']),
                     defaults={
@@ -136,7 +136,7 @@ class Command(BaseCommand):
             reader = csv.DictReader(csvfile)
             for row in reader:
                 review = Review.objects.get(id=int(row['review_id']))
-                author = CustomUser.objects.get(id=int(row['author']))
+                author = Account.objects.get(id=int(row['author']))
                 comment, _ = Comment.objects.update_or_create(
                     id=int(row['id']),
                     defaults={
