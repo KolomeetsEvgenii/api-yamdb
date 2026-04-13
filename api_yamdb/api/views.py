@@ -77,16 +77,6 @@ class TitleViewSet(viewsets.ModelViewSet):
             return TitleWriteSerializer
         return TitleReadSerializer
 
-    def create(self, request, *args, **kwargs):
-        """
-        Создаёт произведение и возвращает данные в формате read serializer.
-         """
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
-        read_serializer = TitleReadSerializer(serializer.instance)
-        return Response(read_serializer.data, status=status.HTTP_201_CREATED)
-
 
 class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     """ViewSet для отправки кода подтверждения на email."""
