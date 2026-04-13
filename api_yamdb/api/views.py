@@ -1,8 +1,8 @@
 from django.db.models import Avg
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, mixins, serializers, status, viewsets
-from rest_framework.decorators import action, permission_classes
+from rest_framework import filters, mixins, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import (
     IsAuthenticated,
     IsAuthenticatedOrReadOnly
@@ -26,7 +26,7 @@ from api.serializers import (
     UserSerializer
 )
 from api.decorators import dynamic_doc
-from reviews.models import Comment, Review
+from reviews.models import Review
 from users.models import Account
 from works.models import Category, Genre, Title
 
@@ -119,13 +119,13 @@ class UserViewSet(viewsets.ModelViewSet):
 
     @dynamic_doc(reserve=RESERVED_USERNAME)
     @action(
-        permission_classes = [IsAuthenticated,],
+        permission_classes=[IsAuthenticated,],
         detail=False,
         methods=['get', 'patch'],
         url_path=RESERVED_USERNAME
     )
     def me(self, request):
-        """Эндпоинт `/users/{reserve}/` — получение и изменение своего профиля."""
+        """Эндпоинт `/users/{reserve}/`"""
         user = request.user
         if request.method == 'GET':
             serializer = self.get_serializer(user)

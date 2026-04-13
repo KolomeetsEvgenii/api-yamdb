@@ -35,7 +35,7 @@ class ReviewSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, data):
-        """Проверяет, что пользователь не оставил более одного отзыва на произведение."""
+        """Ограничивает кол-во отзывов оставленных одним пользователем."""
         request = self.context.get('request')
 
         if request.method == 'POST':
@@ -204,7 +204,6 @@ class AuthSerializer(serializers.Serializer):
         """Валидирует username и confirmation_code."""
         username = data['username']
         user = get_object_or_404(Account, username=username)
-        # используем confirmation_code, предоставленный клиентом (не генерируем новый)
         confirmation_code = data.get('confirmation_code')
         if not confirmation_code or not default_token_generator.check_token(
             user, confirmation_code

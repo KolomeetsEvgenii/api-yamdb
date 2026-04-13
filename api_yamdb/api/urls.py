@@ -36,4 +36,3 @@ urlpatterns = [
     path('v1/auth/', include(auth_url)),
     path('v1/', include(router_v1.urls)),
 ]
-
