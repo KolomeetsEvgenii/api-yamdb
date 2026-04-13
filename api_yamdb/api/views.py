@@ -2,15 +2,16 @@ from django.db.models import Avg
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, mixins, serializers, status, viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import action, permission_classes
 from rest_framework.permissions import (
     IsAuthenticated,
     IsAuthenticatedOrReadOnly
 )
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework.views import APIView
 
-from api.constants import REQUEST_METHODS
+from api.constants import REQUEST_METHODS, RESERVED_USERNAME
 from api.filters import TitleFilter
 from api.permissions import (
     IsAdminOrReadOnly,
@@ -24,6 +25,7 @@ from api.serializers import (
     TitleReadSerializer, TitleWriteSerializer,
     UserSerializer
 )
+from api.decorators import dynamic_doc
 from reviews.models import Comment, Review
 from users.models import Account
 from works.models import Category, Genre, Title
@@ -78,40 +80,21 @@ class TitleViewSet(viewsets.ModelViewSet):
         return TitleReadSerializer
 
 
-class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+class APISendCode(APIView):
     """ViewSet для отправки кода подтверждения на email."""
 
-    queryset = Account.objects.all()
-    serializer_class = SendCodeEmailSerializer
-
-    def create(self, request, *args, **kwargs):
-        """Обрабатывает отправку кода подтверждения."""
-
-        serializer = self.get_serializer(data=request.data)
-        try:
-            serializer.is_valid(raise_exception=True)
-            user = serializer.save()
-            return Response(
-                {
-                    'username': user.username,
-                    'email': user.email
-                },
-                status=status.HTTP_200_OK
-            )
-        except serializers.ValidationError as error:
-            return Response(error.detail, status=status.HTTP_400_BAD_REQUEST)
+    def post(self, request):
+        serializer = SendCodeEmailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+class APIAuthenticate(APIView):
     """ViewSet для аутентификации пользователя по коду подтверждения."""
 
-    queryset = Account.objects.all()
-    serializer_class = AuthSerializer
-
-    def create(self, request, *args, **kwargs):
-        """Обрабатывает аутентификацию."""
-
-        serializer = self.get_serializer(data=request.data)
+    def post(self, request):
+        serializer = AuthSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data['user']
         refresh = RefreshToken.for_user(user)
@@ -132,20 +115,17 @@ class UserViewSet(viewsets.ModelViewSet):
     lookup_field = 'username'
     search_fields = ['username',]
     http_method_names = REQUEST_METHODS
+    permission_classes = [IsAdminRoleOrSuperuser,]
 
-    def get_permissions(self):
-        """Выдаёт разные права для стандартных операций и для `me` action."""
-
-        if getattr(self, 'action', None) == 'me':
-            return [IsAuthenticated()]
-        return [IsAdminRoleOrSuperuser()]
-
-    @action(detail=False, methods=['get', 'patch', 'delete'], url_path='me')
+    @dynamic_doc(reserve=RESERVED_USERNAME)
+    @action(
+        permission_classes = [IsAuthenticated,],
+        detail=False,
+        methods=['get', 'patch'],
+        url_path=RESERVED_USERNAME
+    )
     def me(self, request):
-        """Эндпоинт `/users/me/` — получение и изменение своего профиля."""
-
-        if request.method == 'DELETE':
-            return Response(status=status.HTTP_405_METHOD_NOT_ALLOWED)
+        """Эндпоинт `/users/{reserve}/` — получение и изменение своего профиля."""
         user = request.user
         if request.method == 'GET':
             serializer = self.get_serializer(user)
@@ -169,16 +149,19 @@ class ReviewViewSet(viewsets.ModelViewSet):
     ]
     http_method_names = REQUEST_METHODS
 
+    def get_title(self):
+        """Получает объект произведения по title_id из URL."""
+        title_id = self.kwargs.get('title_id')
+        return get_object_or_404(Title, pk=title_id)
+
     def get_queryset(self):
         """Возвращает queryset отзывов для конкретного произведения."""
-
-        title_id = self.kwargs.get('title_id')
-        return Review.objects.filter(title_id=title_id)
+        title = self.get_title()
+        return title.reviews.all()
 
     def perform_create(self, serializer):
         """Создаёт отзыв, связывая его с пользователем и произведением."""
-
-        title = get_object_or_404(Title, pk=self.kwargs.get('title_id'))
+        title = self.get_title()
         serializer.save(
             author=self.request.user,
             title=title
@@ -195,19 +178,19 @@ class CommentViewSet(viewsets.ModelViewSet):
     ]
     http_method_names = REQUEST_METHODS
 
+    def get_review(self):
+        """Получает объект отзыва по review_id из URL."""
+        review_id = self.kwargs.get('review_id')
+        return get_object_or_404(Review, pk=review_id)
+
     def get_queryset(self):
         """Возвращает queryset комментариев для конкретного отзыва."""
-
-        review_id = self.kwargs.get('review_id')
-        return Comment.objects.filter(review_id=review_id)
+        review = self.get_review()
+        return review.comments.all()
 
     def perform_create(self, serializer):
         """Создаёт комментарий, связывая его с пользователем и отзывом."""
-
-        review = get_object_or_404(
-            Review,
-            id=self.kwargs.get('review_id')
-        )
+        review = self.get_review()
         serializer.save(
             author=self.request.user,
             review=review

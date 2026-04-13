@@ -24,7 +24,6 @@ class AccountAdmin(UserAdmin):
     search_fields = ('username', 'email', 'first_name', 'last_name')
     list_filter = ('role', )
     ordering = ('username',)
-    readonly_fields = ('code_created_at', 'code_expires_at')
 
     fieldsets = (
         (None, {
@@ -44,14 +43,6 @@ class AccountAdmin(UserAdmin):
                 'groups',
                 'user_permissions'
             )
-        }),
-        ('Confirmation code', {
-            'fields': (
-                'confirmation_code',
-                'code_created_at',
-                'code_expires_at'
-            ),
-            'classes': ('collapse',),
         }),
         ('Important dates', {
             'fields': ('last_login', 'date_joined')

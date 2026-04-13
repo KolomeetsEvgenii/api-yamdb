@@ -35,22 +35,6 @@ class Account(AbstractUser):
         default=ROLE_USER,
         verbose_name='Роль'
     )
-    confirmation_code = models.CharField(
-        max_length=CONF_CODE_LENGTH,
-        blank=True,
-        null=True,
-        verbose_name='Код подтверждения'
-    )
-    code_created_at = models.DateTimeField(
-        blank=True,
-        null=True,
-        verbose_name='Выдан от'
-    )
-    code_expires_at = models.DateTimeField(
-        blank=True,
-        null=True,
-        verbose_name='Выдан до'
-    )
 
     class Meta:
         verbose_name = 'пользователей'
