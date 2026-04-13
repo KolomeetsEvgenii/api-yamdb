@@ -1,7 +1,6 @@
+from django.contrib.auth.tokens import default_token_generator
 from django.core.validators import RegexValidator
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework import serializers
 
 from api.constants import (
@@ -13,7 +12,7 @@ from api.constants import (
 from api.decorators import dynamic_doc
 from reviews.models import Comment, Review
 from users.models import Account
-from users.utils import send_code
+from users.utils import send_token
 from works.models import Category, Genre, Title
 
 
@@ -24,7 +23,6 @@ class ReviewSerializer(serializers.ModelSerializer):
         slug_field='username',
         read_only=True
     )
-    title = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = Review
@@ -33,8 +31,7 @@ class ReviewSerializer(serializers.ModelSerializer):
             'text',
             'author',
             'score',
-            'pub_date',
-            'title'
+            'pub_date'
         )
 
     def validate(self, data):
@@ -51,7 +48,6 @@ class ReviewSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     'Вы уже оставили отзыв на это произведение'
                 )
-
         return data
 
 
@@ -62,7 +58,6 @@ class CommentSerializer(serializers.ModelSerializer):
         slug_field='username',
         read_only=True
     )
-    review = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = Comment
@@ -70,8 +65,7 @@ class CommentSerializer(serializers.ModelSerializer):
             'id',
             'text',
             'author',
-            'pub_date',
-            'review'
+            'pub_date'
         )
 
 
@@ -96,7 +90,7 @@ class TitleReadSerializer(serializers.ModelSerializer):
 
     genre = GenreSerializer(many=True, read_only=True)
     category = CategorySerializer(read_only=True)
-    rating = serializers.IntegerField(read_only=True)
+    rating = serializers.IntegerField(read_only=True, default=None)
 
     class Meta:
         model = Title
@@ -118,6 +112,7 @@ class TitleWriteSerializer(serializers.ModelSerializer):
         many=True,
         slug_field='slug',
         queryset=Genre.objects.all(),
+        allow_empty=False,
     )
     category = serializers.SlugRelatedField(
         slug_field='slug',
@@ -133,6 +128,10 @@ class TitleWriteSerializer(serializers.ModelSerializer):
             'genre',
             'category',
         )
+
+    def to_representation(self, instance):
+        """Возвращает данные в формате read serializer."""
+        return TitleReadSerializer(instance, context=self.context).data
 
 
 class SendCodeEmailSerializer(serializers.Serializer):
@@ -191,7 +190,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
             username=username,
             defaults={'email': email}
         )
-        send_code(user)
+        send_token(user)
         return user
 
 
@@ -204,14 +203,12 @@ class AuthSerializer(serializers.Serializer):
     def validate(self, data):
         """Валидирует username и confirmation_code."""
         username = data['username']
-        confirmation_code = data['confirmation_code']
-        now = timezone.now()
         user = get_object_or_404(Account, username=username)
-        if user.confirmation_code != confirmation_code:
-            raise serializers.ValidationError(
-                'Вы ввели неверный код.'
-            )
-        if user.code_expires_at < now:
+        # используем confirmation_code, предоставленный клиентом (не генерируем новый)
+        confirmation_code = data.get('confirmation_code')
+        if not confirmation_code or not default_token_generator.check_token(
+            user, confirmation_code
+        ):
             raise serializers.ValidationError(
                 'Токен больше не действителен.'
             )

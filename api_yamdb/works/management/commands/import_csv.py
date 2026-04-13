@@ -9,6 +9,8 @@ from reviews.models import Comment, Review
 from users.models import Account
 from works.models import Category, Genre, Title
 
+DATA_DIR = Path(settings.BASE_DIR) / 'static' / 'data'
+
 
 class Command(BaseCommand):
     """Импортирует данные из CSV-файлов в базу данных."""
@@ -16,15 +18,18 @@ class Command(BaseCommand):
     help = 'Импорт данных из CSV-файлов в базу данных.'
 
     def handle(self, *args, **options):
-        data_dir = Path(settings.BASE_DIR) / 'static' / 'data'
+        import_map = {
+            'category.csv': self.import_categories,
+            'genre.csv': self.import_genres,
+            'users.csv': self.import_users,
+            'titles.csv': self.import_titles,
+            'genre_title.csv': self.import_genre_title,
+            'review.csv': self.import_reviews,
+            'comments.csv': self.import_comments,
+        }
 
-        self.import_categories(data_dir / 'category.csv')
-        self.import_genres(data_dir / 'genre.csv')
-        self.import_users(data_dir / 'users.csv')
-        self.import_titles(data_dir / 'titles.csv')
-        self.import_genre_title(data_dir / 'genre_title.csv')
-        self.import_reviews(data_dir / 'review.csv')
-        self.import_comments(data_dir / 'comments.csv')
+        for filename, import_func in import_map.items():
+            import_func(DATA_DIR / filename)
 
         self.stdout.write(self.style.SUCCESS('Импорт данных завершён.'))
 
