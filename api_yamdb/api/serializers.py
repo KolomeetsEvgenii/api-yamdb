@@ -1,5 +1,4 @@
 from django.core.validators import RegexValidator
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers
@@ -96,7 +95,7 @@ class TitleReadSerializer(serializers.ModelSerializer):
 
     genre = GenreSerializer(many=True, read_only=True)
     category = CategorySerializer(read_only=True)
-    rating = serializers.IntegerField(read_only=True)
+    rating = serializers.IntegerField(read_only=True, default=None)
 
     class Meta:
         model = Title
@@ -118,6 +117,7 @@ class TitleWriteSerializer(serializers.ModelSerializer):
         many=True,
         slug_field='slug',
         queryset=Genre.objects.all(),
+        allow_empty=False,
     )
     category = serializers.SlugRelatedField(
         slug_field='slug',
@@ -133,6 +133,10 @@ class TitleWriteSerializer(serializers.ModelSerializer):
             'genre',
             'category',
         )
+
+    def to_representation(self, instance):
+        """Возвращает данные в формате read serializer."""
+        return TitleReadSerializer(instance, context=self.context).data
 
 
 class SendCodeEmailSerializer(serializers.Serializer):
