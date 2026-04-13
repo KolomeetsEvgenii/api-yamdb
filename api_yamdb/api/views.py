@@ -25,7 +25,7 @@ from api.serializers import (
     UserSerializer
 )
 from reviews.models import Comment, Review
-from users.models import CustomUser
+from users.models import Account
 from works.models import Category, Genre, Title
 
 
@@ -91,7 +91,7 @@ class TitleViewSet(viewsets.ModelViewSet):
 class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     """ViewSet для отправки кода подтверждения на email."""
 
-    queryset = CustomUser.objects.all()
+    queryset = Account.objects.all()
     serializer_class = SendCodeEmailSerializer
 
     def create(self, request, *args, **kwargs):
@@ -115,7 +115,7 @@ class SendCodeViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     """ViewSet для аутентификации пользователя по коду подтверждения."""
 
-    queryset = CustomUser.objects.all()
+    queryset = Account.objects.all()
     serializer_class = AuthSerializer
 
     def create(self, request, *args, **kwargs):
@@ -136,7 +136,7 @@ class AuthViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 class UserViewSet(viewsets.ModelViewSet):
     """ViewSet для управления пользователями."""
 
-    queryset = CustomUser.objects.all()
+    queryset = Account.objects.all()
     serializer_class = UserSerializer
     filter_backends = [filters.SearchFilter]
     lookup_field = 'username'

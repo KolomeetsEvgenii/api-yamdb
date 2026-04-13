@@ -4,8 +4,15 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers
 
+from api.constants import (
+    USER_EMAIL_MAX_LENGTH,
+    USER_NAME_MAX_LENGTH,
+    REGEX_USERNAME,
+    RESERVED_USERNAME
+)
+from api.decorators import dynamic_doc
 from reviews.models import Comment, Review
-from users.models import CustomUser
+from users.models import Account
 from users.utils import send_code
 from works.models import Category, Genre, Title
 
@@ -31,10 +38,7 @@ class ReviewSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, data):
-        """Проверяет, что пользователь не оставил
-        более одного отзыва на произведение.
-        """
-
+        """Проверяет, что пользователь не оставил более одного отзыва на произведение."""
         request = self.context.get('request')
 
         if request.method == 'POST':
@@ -136,67 +140,59 @@ class SendCodeEmailSerializer(serializers.Serializer):
 
     username = serializers.CharField(
         required=True,
-        max_length=150,
+        max_length=USER_NAME_MAX_LENGTH,
         validators=[
             RegexValidator(
-                regex=r'^[\w.@+-]+\Z',
+                regex=REGEX_USERNAME,
                 message=(
                     'Имя пользователя может содержать только буквы, '
-                    'цифры и символы @/./+/-/_.'
+                    f'цифры и символы {REGEX_USERNAME}'
                 )
             )
         ]
     )
-    email = serializers.EmailField(required=True, max_length=254)
+    email = serializers.EmailField(
+        required=True,
+        max_length=USER_EMAIL_MAX_LENGTH
+    )
 
+    @dynamic_doc(reserve=RESERVED_USERNAME)
     def validate_username(self, value):
-        """Проверяет, что username не равен 'me'."""
-
-        if value.lower() == 'me':
+        """Проверяет, что username не равен {reserve}."""
+        if value == RESERVED_USERNAME:
             raise serializers.ValidationError(
-                'Использование имени "me" в качестве username запрещено.'
+                f'Использование имени {RESERVED_USERNAME}'
+                'в качестве username запрещено.'
             )
         return value
 
     def validate(self, data):
         """Проверяет, что email не используется юзером с другим username."""
-
         email = data.get('email')
         cur_username = data.get('username')
-        users = CustomUser.objects.filter(
-            Q(email=email) | Q(username=cur_username)
-        )
-        for user in users:
-            if user.email == email and user.username != cur_username:
-                raise serializers.ValidationError({
-                    'username': (
-                        'Username не совпадает с указанным при регистрации.'
-                    )
-                })
-            if user.username == cur_username and user.email != email:
-                raise serializers.ValidationError({
-                    'email': 'Email не совпадает с указанным при регистрации.'
-                })
+        if Account.objects.filter(username=cur_username, email=email).exists():
+            return data
+        if Account.objects.filter(username=cur_username).exists():
+            raise serializers.ValidationError({
+                'username': 'Username уже занят другим пользователем.'
+            })
+        if Account.objects.filter(email=email).exists():
+            raise serializers.ValidationError({
+                'email': 'Email уже используется другим пользователем.'
+            })
         return data
 
     def save(self):
         """Создаёт или обновляет user и отправляет код."""
-
         username = self.validated_data['username']
         email = self.validated_data['email']
 
-        try:
-            user = CustomUser.objects.get(username=username)
-            if user:
-                send_code(user)
-                return user
-        except CustomUser.DoesNotExist:
-            user = CustomUser.objects.create_user(
-                username=username,
-                email=email
-            )
-            send_code(user)
-            return user
+        user, created = Account.objects.get_or_create(
+            username=username,
+            defaults={'email': email}
+        )
+        send_code(user)
+        return user
 
 
 class AuthSerializer(serializers.Serializer):
@@ -207,11 +203,10 @@ class AuthSerializer(serializers.Serializer):
 
     def validate(self, data):
         """Валидирует username и confirmation_code."""
-
         username = data['username']
         confirmation_code = data['confirmation_code']
         now = timezone.now()
-        user = get_object_or_404(CustomUser, username=username)
+        user = get_object_or_404(Account, username=username)
         if user.confirmation_code != confirmation_code:
             raise serializers.ValidationError(
                 'Вы ввели неверный код.'
@@ -225,10 +220,10 @@ class AuthSerializer(serializers.Serializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    """Сериализатор для модели CustomUser."""
+    """Сериализатор для модели Account."""
 
     class Meta:
-        model = CustomUser
+        model = Account
         fields = (
             'username',
             'email',
