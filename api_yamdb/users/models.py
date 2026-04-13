@@ -5,9 +5,9 @@ from users.validators import validate_not_me, username_validator
 
 from users.constants import (
     ROLE_ADMIN, ROLE_MODERATOR, ROLE_USER,
-    CONF_CODE_LENGTH, EMAIL_LENGTH, USERNAME_LENGTH,
-    ROLE_LENGTH
+    EMAIL_LENGTH, USERNAME_LENGTH, ROLE_LENGTH
 )
+
 
 class Account(AbstractUser):
     """Модель пользователя."""

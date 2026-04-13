@@ -14,7 +14,8 @@ def validate_not_me(value):
             ),
             code='invalid_username'
         )
-    
+
+
 username_validator = RegexValidator(
     regex=REGEX_USERNAME,
     message=gettext_lazy(
