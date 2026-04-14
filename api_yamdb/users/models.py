@@ -1,12 +1,11 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
-from users.validators import validate_not_me, username_validator
-
 from users.constants import (
     ROLE_ADMIN, ROLE_MODERATOR, ROLE_USER,
     EMAIL_LENGTH, USERNAME_LENGTH, ROLE_LENGTH
 )
+from users.validators import validate_not_me, username_validator
 
 
 class Account(AbstractUser):
