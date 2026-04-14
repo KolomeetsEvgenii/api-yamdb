@@ -4,8 +4,6 @@ from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 
 from api.constants import (
-    USER_EMAIL_MAX_LENGTH,
-    USER_NAME_MAX_LENGTH,
     REGEX_USERNAME,
     RESERVED_USERNAME
 )
@@ -13,6 +11,9 @@ from api.decorators import dynamic_doc
 from reviews.models import Comment, Review
 from users.models import Account
 from users.utils import send_token
+from users.constants import (
+    EMAIL_LENGTH, USERNAME_LENGTH
+)
 from works.models import Category, Genre, Title
 
 
@@ -139,7 +140,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
 
     username = serializers.CharField(
         required=True,
-        max_length=USER_NAME_MAX_LENGTH,
+        max_length=USERNAME_LENGTH,
         validators=[
             RegexValidator(
                 regex=REGEX_USERNAME,
@@ -152,7 +153,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
     )
     email = serializers.EmailField(
         required=True,
-        max_length=USER_EMAIL_MAX_LENGTH
+        max_length=EMAIL_LENGTH
     )
 
     @dynamic_doc(reserve=RESERVED_USERNAME)
@@ -186,7 +187,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
         username = self.validated_data['username']
         email = self.validated_data['email']
 
-        user, created = Account.objects.get_or_create(
+        user, _ = Account.objects.get_or_create(
             username=username,
             defaults={'email': email}
         )
@@ -197,7 +198,7 @@ class SendCodeEmailSerializer(serializers.Serializer):
 class AuthSerializer(serializers.Serializer):
     """Сериализатор для аутентификации пользователя."""
 
-    username = serializers.CharField(required=True, max_length=150)
+    username = serializers.CharField(required=True, max_length=USERNAME_LENGTH)
     confirmation_code = serializers.CharField(write_only=True, required=True)
 
     def validate(self, data):
@@ -205,7 +206,7 @@ class AuthSerializer(serializers.Serializer):
         username = data['username']
         user = get_object_or_404(Account, username=username)
         confirmation_code = data.get('confirmation_code')
-        if not confirmation_code or not default_token_generator.check_token(
+        if not default_token_generator.check_token(
             user, confirmation_code
         ):
             raise serializers.ValidationError(

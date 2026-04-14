@@ -1,13 +1,7 @@
-import datetime as dt
-
-from django.core.exceptions import ValidationError
 from django.db import models
 
-
-def validate_year(value):
-    """Проверяет, что год не больше текущего."""
-    if value > dt.datetime.now().year:
-        raise ValidationError('Год выпуска не может быть больше текущего.')
+from works.constants import MAX_NAME_LENGTH, MAX_TITLE_LENGTH, MAX_SLUG_LENGTH
+from works.validators import validate_year
 
 
 class BaseNameSlugModel(models.Model):
@@ -15,11 +9,11 @@ class BaseNameSlugModel(models.Model):
 
     name = models.CharField(
         'Название',
-        max_length=256,
+        max_length=MAX_NAME_LENGTH,
     )
     slug = models.SlugField(
         'Слаг',
-        max_length=50,
+        max_length=MAX_SLUG_LENGTH,
         unique=True,
     )
 
@@ -53,7 +47,7 @@ class Title(models.Model):
 
     name = models.CharField(
         'Название',
-        max_length=256,
+        max_length=MAX_TITLE_LENGTH,
     )
     year = models.SmallIntegerField(
         'Год выпуска',

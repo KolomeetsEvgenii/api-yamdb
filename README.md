@@ -343,7 +343,7 @@ python manage.py showmigrations
 ## Авторы
 
 
-[Романов Сергей](https://github.com/s3r442)
+[Сергей Романов](https://github.com/s3r442)
 
 + система регистрации и аутентификации;
 + права доступа;

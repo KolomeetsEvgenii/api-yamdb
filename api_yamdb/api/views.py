@@ -130,12 +130,12 @@ class UserViewSet(viewsets.ModelViewSet):
         if request.method == 'GET':
             serializer = self.get_serializer(user)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        data = request.data.copy()
-        if not getattr(user, 'is_admin', False):
-            data.pop('role', None)
-        serializer = self.get_serializer(user, data=data, partial=True)
+        serializer = self.get_serializer(user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        if not getattr(user, 'is_admin', False):
+            serializer.save(role=user.role)
+        else:
+            serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -180,8 +180,9 @@ class CommentViewSet(viewsets.ModelViewSet):
 
     def get_review(self):
         """Получает объект отзыва по review_id из URL."""
+        title_id = self.kwargs.get('title_id')
         review_id = self.kwargs.get('review_id')
-        return get_object_or_404(Review, pk=review_id)
+        return get_object_or_404(Review, pk=review_id, title_id=title_id)
 
     def get_queryset(self):
         """Возвращает queryset комментариев для конкретного отзыва."""
